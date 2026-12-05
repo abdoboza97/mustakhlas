@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المستخلص والأمر التعديلي</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f2f4f1;--card:#fff;--ink:#16252a;--mute:#5d6e73;--line:#d5dcd8;--pri:#0e4f5c;--priink:#fff;--warn:#fff3d6;--warnink:#6b4a00;--bad:#fde6e3;--badink:#9b1c12;--ok:#e1f2e6;--okink:#1d5a2f;--field:#f7f9f7;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1d;--card:#172529;--ink:#e6eeee;--mute:#93a6aa;--line:#2b3d42;--pri:#4fb3c4;--priink:#06222a;--warn:#3a2f10;--warnink:#f0cf7a;--bad:#3d1b18;--badink:#ffb3a8;--ok:#173424;--okink:#9fe0b4;--field:#0f1a1d}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--pri);z-index:10}
+header{background:var(--pri);color:var(--priink);padding:14px 16px 0;position:sticky;top:env(safe-area-inset-top,0px);z-index:9}
+h1{margin:0 0 2px;font-size:18px;font-weight:700}header p{margin:0 0 10px;font-size:12px;opacity:.85}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{flex:1;min-width:max-content;background:transparent;color:inherit;border:0;padding:10px 12px;font:inherit;font-weight:500;opacity:.75;border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{opacity:1;border-color:currentColor}
+main{max-width:920px;margin:0 auto;padding:14px 14px 80px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:7px;padding:8px 9px;min-height:40px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.item{border-inline-start:4px solid var(--pri)}
+.item.over{border-inline-start-color:#c0392b}
+.num{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.calc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--mute)}
+.calc b{color:var(--ink);font-weight:700}
+.btn{background:var(--pri);color:var(--priink);border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:500;cursor:pointer;min-height:42px}
+.btn.alt{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.msg{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:14px}
+.msg.warn{background:var(--warn);color:var(--warnink)}.msg.bad{background:var(--bad);color:var(--badink)}.msg.ok{background:var(--ok);color:var(--okink)}
+.tot{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.tot:last-child{border:0}.tot.big{font-weight:700;font-size:17px}
+.tot span:last-child{direction:ltr;font-variant-numeric:tabular-nums}
+.del{background:none;border:0;color:var(--badink);cursor:pointer;font:inherit;padding:4px 0}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:700}
+.note{font-size:12px;color:var(--mute)}
+.pick{margin-bottom:8px}.pick .calc{align-items:center;justify-content:space-between}
+</style>
+</head>
+<body>
+<header>
+<h1>المستخلص والأمر التعديلي</h1>
+<p>نسخة تجريبية — أدخل الكميات فتُحسب القيم والنسب تلقائياً</p>
+<nav id="nav">
+<button data-t="info" class="on">بيانات العقد</button>
+<button data-t="items">البنود</button>
+<button data-t="stmt">المستخلص</button>
+<button data-t="amend">الأمر التعديلي</button>
+</nav>
+</header>
+<main>
+
+<section id="info" class="on">
+<div class="card"><div class="grid" id="metaGrid"></div></div>
+<div class="row"><button class="btn alt" id="demo">تحميل بيانات تجريبية</button><button class="btn alt" id="reset">مسح كل شيء</button></div>
+<p class="note">الأسعار الواردة في البيانات التجريبية من نموذج الأمر التعديلي المرفوع وليست من لائحة 2026. تُحفظ بياناتك في هذا المتصفح فقط.</p>
+</section>
+
+<section id="items">
+<div class="row"><button class="btn" id="openList">إضافة من اللائحة</button><button class="btn alt" id="add">إضافة بند يدوي</button></div>
+<div id="pickBox" class="card" style="display:none"><label for="pickQ">ابحث برقم البند أو بكلمة (مثل: حفر، خرسانة، 2.1)</label><input id="pickQ" autocomplete="off"><p class="note">اللائحة المضافة جزء من قرار مجلس الوزراء 355 لسنة 2026: من البند 1.1.1.1 إلى 3.2.2 فقط. البيان مختصر، فراجع النص الرسمي وتأكد من السعر قبل الاعتماد.</p><div id="pickMsg" class="note"></div><div id="pickRes"></div></div>
+<div id="itemsList"></div>
+<div class="card"><div class="tot big"><span>قيمة العقد الأصلي</span><span id="origV"></span></div></div>
+</section>
+
+<section id="stmt">
+<div id="stmtList"></div>
+<div class="card" id="stmtTot"></div>
+<div class="row"><button class="btn" data-x="stmt">تصدير المستخلص إلى Excel</button></div>
+</section>
+
+<section id="amend">
+<div id="amendMsg"></div>
+<div id="amendList"></div>
+<div class="card" id="amendTot"></div>
+<div class="row"><button class="btn" data-x="amend">تصدير الأمر التعديلي إلى Excel</button></div>
+<p class="note">اترك «الكمية النهائية المستهدفة» فارغة ليقترح التطبيق أكبر قيمة بين الكمية المعتمدة والمنفذ فعلياً. التوقيع والختم والاعتماد يبقى للمهندس.</p>
+</section>
+
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const f3=x=>x.toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
+const fq=x=>x.toLocaleString('en-US',{maximumFractionDigits:3});
+const pc=x=>(x*100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
+const META=[['name','اسم المشروع'],['no','رقم العقد'],['contractor','الجهة المنفذة'],['sup','الجهة المشرفة'],['allowed','النسبة المسموحة للتعديل %','number'],['stmtNo','رقم المستخلص','number'],['curNo','رقم الأمر التعديلي','number'],['design','علاوة التصميم %','number'],['region','علاوة المنطقة %','number']];
+let S={m:{allowed:25,stmtNo:1,curNo:1,design:0,region:0},it:[]};
+try{const r=localStorage.getItem('mustakhlas');if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem('mustakhlas',JSON.stringify(S))}catch(e){}};
+const blank=()=>({no:'',d:'',u:'',p:'',q:'',pa:'',ex:'',cu:'',t:''});
+
+function calc(i){
+  const p=n(i.p),q=n(i.q),ap=q+n(i.pa),tot=n(i.ex)+n(i.cu);
+  const target=String(i.t).trim()===''?Math.max(ap,tot):n(i.t);
+  const diff=target-ap,inc=Math.max(diff,0),dec=Math.max(-diff,0);
+  return{p,q,ap,tot,target,inc,dec,over:tot>target+1e-9||tot>ap&&String(i.t).trim()===''}
+}
+function totals(){
+  let orig=0,prev=0,incV=0,decV=0,cur=0,cum=0,over=0;
+  S.it.forEach(i=>{const c=calc(i);orig+=c.q*c.p;prev+=n(i.pa)*c.p;incV+=c.inc*c.p;decV+=c.dec*c.p;cur+=n(i.cu)*c.p;cum+=c.tot*c.p;if(c.tot>c.q+n(i.pa))over++});
+  const net=incV-decV,pctInc=orig?incV/orig:0,pctDec=orig?decV/orig:0,pctAll=orig?(prev+net)/orig:0;
+  return{orig,prev,incV,decV,net,pctInc,pctDec,pctAll,cur,cum,over,after:orig+prev+net}
+}
+const fld=(i,k,l,type)=>`<div><label>${l}</label><input data-i="${i}" data-k="${k}" class="${type==='number'?'num':''}" ${type==='number'?'type="number" inputmode="decimal" step="any"':''} value="${esc(S.it[i][k])}"></div>`;
+
+function build(){
+  $('#metaGrid').innerHTML=META.map(([k,l,t])=>`<div><label>${l}</label><input data-m="${k}" class="${t?'num':''}" ${t?'type="number" inputmode="decimal" step="any"':''} value="${esc(S.m[k])}"></div>`).join('');
+  $('#itemsList').innerHTML=S.it.length?S.it.map((x,i)=>`<div class="card item"><div class="head"><span>بند ${i+1}</span><button class="del" data-del="${i}">حذف</button></div><div class="grid">${fld(i,'no','رقم البند')+fld(i,'d','البيان')+fld(i,'u','الوحدة')+fld(i,'p','السعر (الفئة)','number')+fld(i,'q','كمية العقد','number')}</div></div>`).join(''):'<div class="msg warn">لا توجد بنود. أضف بنداً أو حمّل البيانات التجريبية من «بيانات العقد».</div>';
+  $('#stmtList').innerHTML=S.it.map((x,i)=>`<div class="card item" data-r="${i}"><div class="head"><span>${esc(x.no)} ${esc(x.d)||'بند بلا بيان'}</span><span class="note">${esc(x.u)}</span></div><div class="grid">${fld(i,'ex','المنفذ سابقاً','number')+fld(i,'cu','المنفذ حالياً','number')}</div><div class="calc"><span>كمية العقد: <b data-c="q" data-r="${i}"></b></span><span>إجمالي المنفذ: <b data-c="tot" data-r="${i}"></b></span><span>قيمة الحالي: <b data-c="curV" data-r="${i}"></b></span></div></div>`).join('')||'<div class="msg warn">أضف بنود العقد أولاً.</div>';
+  $('#amendList').innerHTML=S.it.map((x,i)=>`<div class="card item" data-r="${i}"><div class="head"><span>${esc(x.no)} ${esc(x.d)||'بند بلا بيان'}</span><span class="note">${esc(x.u)}</span></div><div class="grid">${fld(i,'pa','كمية الأوامر السابقة','number')+fld(i,'t','الكمية النهائية المستهدفة','number')}</div><div class="calc"><span>المنفذ فعلياً: <b data-c="tot" data-r="${i}"></b></span><span>زيادة: <b data-c="inc" data-r="${i}"></b></span><span>نقصان: <b data-c="dec" data-r="${i}"></b></span><span>قيمة الفرق: <b data-c="diffV" data-r="${i}"></b></span></div></div>`).join('')||'<div class="msg warn">أضف بنود العقد أولاً.</div>';
+  refresh();
+}
+function refresh(){
+  S.it.forEach((x,i)=>{const c=calc(x),v={q:fq(c.q),tot:fq(c.tot),curV:f3(n(x.cu)*c.p),inc:fq(c.inc),dec:fq(c.dec),diffV:f3((c.inc-c.dec)*c.p)};
+    $$(`[data-c][data-r="${i}"]`).forEach(e=>e.textContent=v[e.dataset.c]);
+    $$(`.card[data-r="${i}"]`).forEach(e=>e.classList.toggle('over',c.tot>c.ap+1e-9&&!(String(x.t).trim()!==''&&c.tot<=c.target)))});
+  const T=totals(),m=S.m,al=n(m.allowed)/100;
+  $('#origV').textContent=f3(T.orig)+' د.ل';
+  const t=(a,b,big)=>`<div class="tot${big?' big':''}"><span>${a}</span><span>${b}</span></div>`;
+  const dz=T.cur*n(m.design)/100,rg=T.cur*n(m.region)/100;
+  $('#stmtTot').innerHTML=t('إجمالي قيمة الأعمال المنفذة حالياً',f3(T.cur))+t(`علاوة التصميم ${n(m.design)}%`,f3(dz))+t(`علاوة المنطقة ${n(m.region)}%`,f3(rg))+t('الإجمالي الكلي (د.ل)',f3(T.cur+dz+rg),1)+t('المنفذ التراكمي حتى الآن',f3(T.cum))+t('نسبة الإنجاز المالية',pc(T.orig?T.cum/(T.orig+T.prev+T.net):0));
+  $('#amendTot').innerHTML=t('قيمة العقد الأصلي',f3(T.orig))+t('قيمة الزيادة',f3(T.incV)+' ('+pc(T.pctInc)+')')+t('قيمة النقصان',f3(T.decV)+' ('+pc(T.pctDec)+')')+t('صافي الأمر التعديلي',f3(T.net))+t('قيمة العقد بعد التعديلات',f3(T.after),1)+t(`إجمالي النسبة (المسموح ${n(m.allowed)}%)`,pc(T.pctAll));
+  let h='';
+  if(T.over)h+=`<div class="msg warn">${T.over} بند تجاوز المنفذ فيه الكمية المعتمدة، ويحتاج أمراً تعديلياً أو مراجعة.</div>`;
+  if(T.orig&&T.pctAll>al+1e-9)h+=`<div class="msg bad">إجمالي التعديلات ${pc(T.pctAll)} يتجاوز النسبة المسموحة ${pc(al)}. لا يُقدَّم الأمر قبل مراجعته.</div>`;
+  else if(T.orig&&S.it.length)h+=`<div class="msg ok">إجمالي التعديلات ${pc(T.pctAll)} ضمن النسبة المسموحة ${pc(al)}.</div>`;
+  $('#amendMsg').innerHTML=h;
+  save();
+}
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.m){S.m[t.dataset.m]=t.value;refresh()}
+  else if(t.dataset.k){S.it[+t.dataset.i][t.dataset.k]=t.value;
+    $$(`input[data-i="${t.dataset.i}"][data-k="${t.dataset.k}"]`).forEach(o=>{if(o!==t)o.value=t.value});refresh()}});
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.t){$$('section').forEach(s=>s.classList.toggle('on',s.id===t.dataset.t));$$('nav button').forEach(b=>b.classList.toggle('on',b===t));scrollTo(0,0)}
+  if(t.id==='add'){S.it.push(blank());build()}
+  if(t.id==='openList'){const b=$('#pickBox');b.style.display=b.style.display==='none'?'block':'none';renderPick($('#pickQ').value);$('#pickQ').focus()}
+  if(t.dataset.pick!==undefined){const x=PL[+t.dataset.pick];S.it.push({no:x[0],d:x[1],u:x[2],p:String(x[3]),q:'',pa:'',ex:'',cu:'',t:''});build();$('#pickMsg').textContent='أُضيف البند '+x[0]+'. أدخل كمية العقد في بطاقته أدناه.'}
+  if(t.dataset.del!==undefined){S.it.splice(+t.dataset.del,1);build()}
+  if(t.id==='reset'&&confirm('مسح كل البيانات؟')){S={m:{allowed:25,stmtNo:1,curNo:1,design:0,region:0},it:[]};build()}
+  if(t.id==='demo'){S.m={...S.m,name:'تنفيذ المرافق المتكاملة (مثال)',no:'مثال/001',contractor:'شركة المقاول',sup:'الجهة المشرفة',allowed:25};
+    S.it=[['1-','حفر للأساسات','م3',7.75,35,40,0],['2-','حفر في تربة صخرية','م3',35,1,0,0],['3-','تربة إحلال','م3',100,1,2,0],['4-','خرسانة عادية للأساسات','م3',160,3,3,0],['5-','خرسانة مسلحة للأساسات','م3',294.8,10,12,0],['6-','خرسانة مسلحة للهيكل','م3',316,10,6,0]].map(r=>({no:r[0],d:r[1],u:r[2],p:r[3],q:r[4],pa:'',ex:r[6],cu:r[5],t:''}));build()}
+  if(t.dataset.x)exportX(t.dataset.x)});
+
+const PL=[
+['1.1.1.1','تسوية المواقع العامة فضاء (أقل من 2000 م2) — بسمك 0.250 م','م2',6.5],
+['1.1.1.2','تسوية المواقع العامة فضاء (أقل من 2000 م2) — بسمك 0.500 م','م2',7],
+['1.1.2.1','تسوية المواقع (2000 إلى 5000 م2) — بسمك 0.250 م','م2',5],
+['1.1.2.2','تسوية المواقع (2000 إلى 5000 م2) — بسمك 0.500 م','م2',6],
+['1.1.3.1','تسوية المواقع (أكبر من 5000 م2) — بسمك 0.250 م','م2',3.75],
+['1.1.3.2','تسوية المواقع (أكبر من 5000 م2) — بسمك 0.500 م أو أكثر','م2',5],
+['1.1.4.1','إزالة وقطع الأشجار — قطر أصغر من 25 سم','عدد',122],
+['1.1.4.2','إزالة وقطع الأشجار — قطر من 25 إلى 50 سم','عدد',170.5],
+['1.1.4.3','إزالة وقطع الأشجار — قطر أكبر من 50 سم','عدد',229.25],
+['1.1.4.4','تسوية ودمك قاع الحفر','م2',9],
+['1.2.1.1','هدم المباني كلياً — دور تحت الأرض فقط','م3',46.25],
+['1.2.1.2','هدم المباني كلياً — دور أرضي فقط','م3',33.75],
+['1.2.1.3','هدم المباني كلياً — دورين أرضي وأول','م3',46.25],
+['1.2.1.4','هدم المباني كلياً — ثلاثة أدوار','م3',64.5],
+['1.2.1.5','هدم المباني كلياً — أربعة أدوار','م3',88.25],
+['1.2.1.6','هدم المباني كلياً — علاوة لكل دور بعد الرابع','م2',26],
+['1.2.1.7','توريد وإعادة ردم أماكن الهدم بتربة صالحة','م2',33],
+['1.2.2.1','هدم المباني جزئياً (أكثر من 25 م3) — دور تحت الأرض فقط','م3',191.25],
+['1.2.2.2','هدم المباني جزئياً — دور أرضي فقط','م3',164.5],
+['1.2.2.3','هدم المباني جزئياً — دورين أرضي وأول','م3',301],
+['1.2.2.4','هدم المباني جزئياً — ثلاثة أدوار','م3',455.75],
+['1.2.2.5','هدم المباني جزئياً — أربعة أدوار','م3',574.25],
+['1.2.2.6','هدم المباني جزئياً — علاوة لكل دور بعد الرابع','م3',165],
+['1.2.3.1','هدم وتكسير الأسقف الخرسانية والخزانات — حوائط من المباني','م3',95.25],
+['1.2.3.2','هدم وتكسير الأسقف الخرسانية والخزانات — حوائط من الخرسانة','م3',140.25],
+['1.2.4.1','هدم الحوائط والخرسانات لزوم الأعتاب والأعمدة — طوب مفرغ أو مصمت','م2',42],
+['1.2.4.2','هدم الحوائط والخرسانات لزوم الأعتاب والأعمدة — خرسانة مسلحة','م2',127.75],
+['1.2.5','تكسير وإزالة الغطاء الخرساني للأسقف من الداخل بأي سمك','م2',32.25],
+['1.2.6','تكسير وإزالة الخرسانة المسلحة لزوم القواعد ورقاب الأعمدة','م3',109.5],
+['1.2.7','تكسير الخرسانة المسلحة لزوم الأعمدة والأعتاب والكرنيش والدرواي','م3',126.25],
+['1.2.8','تكسير طبقة خرسانة عادية بسمك لا يزيد على 15 سم','م2',30.75],
+['1.2.9','تكسير وإزالة بلاط السطح مع الردم والطبقة العازلة وخرسانة الميول','م2',37.75],
+['1.2.10','تكسير وإزالة خرسانة ميول الباتونة بأي سمك','م2',23.75],
+['1.2.11.1','تكسير غرف التفتيش — من الطوب الإسمنتي أو الحجر الجيري','عدد',122],
+['1.2.11.2','تكسير غرف التفتيش — من الخرسانة','عدد',206.25],
+['1.2.12','إزالة الطبقة العازلة للأسطح بالكشط بأي سمك','م2',7],
+['1.3.1','صيانة أبواب وشبابيك من الخشب شاملة الخردوات والطلاء','م2',88.25],
+['1.3.2','صيانة أبواب وشبابيك وقواطع الألمنيوم واستبدال الإكسسورات التالفة','م2',67.25],
+['1.3.3','ترميم حول حلوق الأبواب والشبابيك بمونة إسمنتية مع التشطيب','م.ط',9.75],
+['1.3.4','فك وإعادة تركيب حديد الحماية للأبواب والشبابيك المعدنية','م2',74.25],
+['2.1.1','حفر باستعمال الجراف لزوم القواعد والسملات في التربة العادية','م3',9],
+['2.1.2','الحفر في أرض عادية لزوم الأساسات والسملات','م3',40.75],
+['2.1.3','حفر في أرض صخرية لزوم الأساسات والسملات','م3',123.5],
+['2.1.4','حفر في أرض سبخية مع نزح المياه الجوفية وتصريفها','م3',165.5],
+['2.2.1','توريد وردم بتربة صالحة للردم مع الدمك (طبقات حتى 25 سم)','م3',40],
+['2.2.2','ردم بتربة من ناتج الحفر مع الدمك (طبقات حتى 25 سم)','م3',23.25],
+['2.2.3','ردم بتربة زلطية داخل المباني مع الدمك (طبقات حتى 25 سم)','م3',49],
+['3.1.1.1','خرسانة عادية 20 نيوتن/مم2 — بسمك 50 مم','م2',40.5],
+['3.1.1.2','خرسانة عادية 20 نيوتن/مم2 — بسمك 100 مم','م2',69.25],
+['3.1.1.3','خرسانة عادية 20 نيوتن/مم2 — بسمك 150 مم','م2',98.25],
+['3.1.1.4','خرسانة عادية 20 نيوتن/مم2 — بسمك 200 مم','م2',120.75],
+['3.1.2.1','خرسانة عادية 25 نيوتن/مم2 لزوم الأرضيات — بسمك 100 مم','م2',80],
+['3.1.2.2','خرسانة عادية 25 نيوتن/مم2 لزوم الأرضيات — بسمك 150 مم','م2',114.25],
+['3.2.1','توريد وصب بلاطات خرسانية للأرضيات بسمك 15 سم بشبك حديد 8 مم','م2',211],
+['3.2.2','توريد وصب بلاطات خرسانية داخل المباني بسمك 10 سم بشبك معدني 3 مم','م2',132.5]];
+const nz=s=>String(s).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+function renderPick(q){const w=nz(q||'').trim().split(/\s+/).filter(Boolean);
+  const r=PL.map((x,i)=>[x,i]).filter(([x])=>w.every(k=>nz(x[0]+' '+x[1]).includes(k))).slice(0,25);
+  $('#pickRes').innerHTML=r.map(([x,i])=>`<div class="card pick"><div><b class="num">${esc(x[0])}</b> ${esc(x[1])}</div><div class="calc"><span>${esc(x[2])} — <b class="num">${x[3].toFixed(2)}</b> د.ل</span><button class="btn" data-pick="${i}">إضافة</button></div></div>`).join('')||'<div class="note">لا توجد نتائج. جرّب كلمة أخرى.</div>'}
+document.addEventListener('input',e=>{if(e.target.id==='pickQ')renderPick(e.target.value)});
+async function exportX(kind){
+  let dl=null;try{dl=(typeof claude!=='undefined'&&claude.use)?await claude.use('downloads'):null}catch(e){}
+  
+  const m=S.m,H=[['جهاز تنفيذ مشروعات الإسكان والمرافق'],['اسم المشروع',m.name||''],['رقم العقد',m.no||''],['الجهة المنفذة',m.contractor||'','الجهة المشرفة',m.sup||'']];
+  const nI=S.it.length,r0=8,last=r0+nI-1,rows=[...H,[kind==='stmt'?'مستخلص رقم '+m.stmtNo:'أمر تعديلي رقم '+m.curNo],[]];
+  let head,body,foot;
+  if(kind==='stmt'){
+    head=['رقم البند','البيان','الوحدة','السعر','كمية العقد','المنفذ سابقاً','المنفذ حالياً','إجمالي المنفذ','قيمة المنفذ حالياً'];
+    body=S.it.map((x,i)=>{const r=r0+i;return[x.no,x.d,x.u,n(x.p),n(x.q),n(x.ex),n(x.cu),{t:'n',f:`F${r}+G${r}`,v:n(x.ex)+n(x.cu)},{t:'n',f:`G${r}*D${r}`,v:n(x.cu)*n(x.p)}]});
+    const T=totals(),fr=last+1;
+    foot=[['','','','','','','','الإجمالي',{t:'n',f:`SUM(I${r0}:I${last})`,v:T.cur}],['','','','','','','',`علاوة التصميم ${n(m.design)}%`,{t:'n',f:`I${fr}*${n(m.design)}/100`}],['','','','','','','',`علاوة المنطقة ${n(m.region)}%`,{t:'n',f:`I${fr}*${n(m.region)}/100`}],['','','','','','','','الإجمالي الكلي',{t:'n',f:`I${fr}+I${fr+1}+I${fr+2}`}]];
+  }else{
+    head=['رقم البند','البيان','الوحدة','السعر','كمية العقد','كمية الأوامر السابقة','الكمية النهائية المستهدفة','كمية الزيادة','كمية النقصان','قيمة الزيادة','قيمة النقصان','قيمة العقد الأصلي'];
+    body=S.it.map((x,i)=>{const r=r0+i,c=calc(x);return[x.no,x.d,x.u,n(x.p),n(x.q),n(x.pa),c.target,{t:'n',f:`MAX(G${r}-E${r}-F${r},0)`,v:c.inc},{t:'n',f:`MAX(E${r}+F${r}-G${r},0)`,v:c.dec},{t:'n',f:`H${r}*D${r}`,v:c.inc*c.p},{t:'n',f:`I${r}*D${r}`,v:c.dec*c.p},{t:'n',f:`E${r}*D${r}`,v:c.q*c.p}]});
+    const fr=last+1;
+    foot=[['الإجمالي','','','','','','','','',{t:'n',f:`SUM(J${r0}:J${last})`},{t:'n',f:`SUM(K${r0}:K${last})`},{t:'n',f:`SUM(L${r0}:L${last})`}],['نسبة الزيادة من قيمة العقد الأصلي','','','','','','','','',{t:'n',f:`IF(L${fr}=0,0,J${fr}/L${fr})`}],['نسبة النقصان من قيمة العقد الأصلي','','','','','','','','',{t:'n',f:`IF(L${fr}=0,0,K${fr}/L${fr})`}],['قيمة العقد بعد التعديلات','','','','','','','','',{t:'n',f:`L${fr}+J${fr}-K${fr}`}]];
+  }
+  const ws=XLSX.utils.aoa_to_sheet([...rows,head,...body,...foot]);
+  ws['!cols']=[{wch:9},{wch:42},{wch:9},...Array(9).fill({wch:16})];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  XLSX.utils.book_append_sheet(wb,ws,kind==='stmt'?'المستخلص':'الأمر التعديلي');
+  const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+  const fn=(kind==='stmt'?'mustakhlas':'amr-taadili')+'.xlsx',blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(dl){try{await dl.save({filename:fn,data:blob})}catch(err){if(err&&err.code!=='declined')alert('تعذر حفظ الملف.')}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove()}
+}
+build();
+</script>
+</body>
+</html>
